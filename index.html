@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><title>Horizon Ergonomie</title>
-<meta name="claude:search" content="Application de terrain pour réaliser une étude ergonomique d'un poste de travail : questionnaire de premier rendez-vous et analyse de la demande, hypothèses, mesure des postures par vidéo, observations, cotations OWAS, RULA, REBA, NIOSH, Strain Index et NASA-TLX, validation des hypothèses, plan d'action, comparaison avant/après et rapport Word ou Excel. Interface en français, blanche, brune et orange.">
+<meta name="claude:search" content="Application de terrain pour réaliser une étude ergonomique d'un poste de travail : questionnaire de premier rendez-vous et analyse de la demande, hypothèses, mesure des postures par vidéo, observations, cotations OWAS, RULA, REBA, NIOSH, NF X35-109, INRS ED 6161, Strain Index et NASA-TLX, validation des hypothèses, plan d'action, comparaison avant/après et rapport Word ou Excel. Interface en français, blanche, brune et orange.">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#2f2b29">
 
 <style>:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1816);--ink:light-dark(#2b2725,#f3ede7);--mut:light-dark(#655c55,#b9aea4);--line:light-dark(#d9cfc6,#463d37);--pan:light-dark(#f6ece1,#292320);--acc:light-dark(#a84f12,#f09a55);--onacc:light-dark(#fff,#1b1816);--top:light-dark(#2f2b29,#110f0e);
@@ -126,6 +126,71 @@ textarea{field-sizing:content;max-height:60vh}@media(max-width:430px){.top butto
     CM: (c, v) => c === 'bon' ? 1 : c === 'moyen' ? (v < 75 ? 0.95 : 1) : 0.9
   };
 
+
+  /* ---------- INRS ED 6161 (éd. 2019), phase 2 : grilles des pages 12 à 20 ---------- */
+  const FREQ = ['Jamais', 'Rarement', 'Souvent', 'Toujours'], FREQR = ['Toujours', 'Souvent', 'Rarement', 'Jamais'], ADAPT = ['Adapté', 'Acceptable', 'Insuffisant', 'Inadapté'];
+  const SYM = ['0', '+', '++', '+++'], ED_LV = ['Risque minimal', 'Acceptable', 'Acceptable sous conditions', 'Inacceptable'];
+  const ED_IND = { E: 'Efforts physiques', D: 'Dimensionnement', T: 'Caractéristiques temporelles', V: "Caractéristiques de l'environnement", O: 'Organisation' };
+  const ED = [
+    ['I1-1', 'E', 'Soulever-transporter : masse unitaire', 'n', 'kg', [5, 15, 25], 'le le le', 'Au-delà de 15 kg (valeur de référence NF X35-109) : analyser les manutentions sur la durée du poste. Plus de 25 kg : délétère.'],
+    ['I1-2', 'E', 'Distance de transport de la charge', 'n', 'm', [2, 5, 10], 'le le le', 'Sol plat, en bon état, sans obstacle. Sinon : Borg et indicateur 4.'],
+    ['I1-3', 'E', 'Facilité de prise', 's', ['Adaptée', 'Acceptable', 'Insuffisante', 'Inadaptée']],
+    ['I1-4', 'E', 'Tonnage des manutentions', 'v', 't/h', { lt1: ['Manutentions moins d\'1 h/j', [1, 2.5, 4]], '1a4': ['Manutentions de 1 à 4 h/j', [.5, 1.25, 2]], '4a7': ['Manutentions de 4 à 7 h/j', [.4, 1, 1.6]] }, 'le le le', 'Masses cumulées par heure, selon la durée totale des manutentions dans la journée.'],
+    ['I1-5', 'E', 'Tirer-pousser', 'v', 'kg', { chariot: ['Chariot (mobile + charge)', [100, 250, 350]], transpalette: ['Transpalette (charge seule)', [200, 300, 500]], lit: ['Lit + patient', [50, 100, 150]] }, 'le le le'],
+    ['I1-6', 'E', 'Distance de déplacement des mobiles', 'n', 'm', [10, 30, 60], 'le le le'],
+    ['I1-7', 'E', 'Effort physique ressenti', 'v', 'note', { cr10: ['Échelle CR10 (astreinte locale)', [1, 3, 5]], rpe: ['Échelle RPE (corps entier)', [9, 12, 15]] }, 'le le le', 'Efforts sans transport de charge. Note donnée par les opérateurs eux-mêmes.'],
+    ['I2-1', 'D', 'Accès, circulation, distance entre zones', 's', ADAPT],
+    ['I2-2', 'D', "Zone d'atteinte des membres supérieurs", 's', ADAPT, 'Prises et déposes à 0,20-0,50 m devant soi, entre 0,75 et 1,10 m de haut, sans mouvement visible du tronc. Hors limites : au moins ++.'],
+    ['I2-3', 'D', 'Espace pour les membres inférieurs', 's', ADAPT],
+    ['I2-4', 'D', 'Flexion, inclinaison, rotation visibles du tronc', 's', FREQ, 'Mouvement visible sans effort de maintien : ++. Avec effort ajouté : +++.'],
+    ['I2-5', 'D', 'Postures inconfortables', 's', FREQ, 'Accroupi, à genoux, mains au-dessus des épaules… : au moins ++, +++ si ressenties comme pénibles.'],
+    ['I2-6', 'D', 'Réglages des équipements de travail', 's', ADAPT],
+    ['I2-7', 'D', 'Objets ou équipements encombrants', 's', FREQ],
+    ['I3-1', 'T', 'Tâches répétées sollicitant le corps entier', 'n', 'fois/min', [.2, 2, 6], 'lt le le'],
+    ['I3-2', 'T', 'Actions techniques répétées par membre supérieur', 'n', 'fois/min', [20, 30, 40], 'lt le le', 'Valeurs pour 8 h en conditions de référence. Sinon : NF EN 1005-5 ou NF X35-119.'],
+    ['I3-3', 'T', 'Flux tendu, rythme imposé', 's', FREQ],
+    ['I3-4', 'T', "Durée d'exposition à une charge physique lourde", 'n', 'h', [1, 2, 4], 'lt le le', 'Charge lourde : plus de 5 en CR10 ou plus de 15 en RPE.'],
+    ['I3-5', 'T', 'Période de récupération', 's', ['10 min/h ou plus', 'De 10 min/h à 10 min/2 h', 'Moins de 10 min/2 h', 'Moins de 10 min/4 h']],
+    ['I3-6', 'T', 'Liberté de prendre des pauses', 's', FREQR],
+    ['I3-7', 'T', "Variations imprévisibles de l'activité", 's', FREQ],
+    ['I4-1', 'V', 'Ambiances physiques (température, bruit, éclairage)', 's', ['Très confortable', 'Confortable', 'Inconfortable', 'Très inconfortable'], 'Bruit : < 60 dB confortable, 70-79 inconfortable, 80 et plus très inconfortable. Éclairage : 300 lux sans détail, 500 à 1 000 lux avec détail.'],
+    ['I4-2', 'V', 'Vibrations', 'v', 'm/s²', { ce: ['Corps entier', [0, .5, 1.15]], mb: ['Main-bras', [0, 2.5, 5]] }, 'le lt lt', 'Saisir 0 en l\'absence d\'exposition.'],
+    ['I4-3', 'V', 'Poussières, produits toxiques', 's', FREQ, "Coté pour ses effets combinés à la charge physique, pas pour la toxicité."],
+    ['I4-4', 'V', 'Sols encombrés, glissants, dénivelés', 's', ['Bon état, sans dénivelé', 'Peu entretenu ou dénivelé court et faible', 'Dégradé ou dénivelé modéré', 'Dégradé ou dénivelé important']],
+    ['I4-5', 'V', 'Équipements de protection individuelle', 's', ['Aucun', 'Confortables', 'Inconfortables', 'Très inconfortables']],
+    ['I4-6', 'V', 'Relations difficiles (clients, fournisseurs, collègues…)', 's', FREQ],
+    ['I5-1', 'O', 'Possibilité de modifier son travail', 's', FREQR],
+    ['I5-2', 'O', 'Ruptures de flux, reprises de manutention', 's', FREQ],
+    ['I5-3', 'O', 'Objectifs de production exigeants', 's', FREQ],
+    ['I5-4', 'O', 'Travail à plusieurs, collectifs organisés', 's', FREQR],
+    ['I5-5', 'O', 'Horaires atypiques', 's', FREQ],
+    ['I5-6', 'O', 'Formation à la situation de travail', 's', ['Adaptée', 'Acceptable', 'Inadaptée', 'Absente']],
+    ['I5-7', 'O', "Utilisation d'aides techniques", 's', FREQR]
+  ].map(([id, ind, lab, t, a, b, c, help]) => t === 's' ? { id, ind, lab, t, opts: a, help: b } : { id, ind, lab, t, unit: a, th: b, cmp: (c || 'le le le').split(' '), help });
+  const palier = (v, th, cmp) => { for (let k = 0; k < 3; k++) if (cmp[k] === 'lt' ? v < th[k] : v <= th[k]) return k; return 3; };
+  const edNiveau = (it, i) => {
+    const k = it.id.replace('-', '_');
+    if (it.t === 's') return i[k] === undefined || i[k] === '' ? null : +i[k];
+    const v = num(i[k]); if (v === null) return null;
+    if (it.t === 'n') return palier(v, it.th, it.cmp);
+    const w = it.th[i[k + 'v']]; return w ? palier(v, w[1], it.cmp) : null;
+  };
+  const edFields = () => {
+    const f = []; let last = '';
+    ED.forEach(it => {
+      const k = it.id.replace('-', '_');
+      if (it.ind !== last) { f.push(H(ED_IND[it.ind])); last = it.ind; }
+      if (it.t === 's') f.push({ ...S(k, it.id + ' ' + it.lab, it.opts.map((o, j) => [j, SYM[j] + ' · ' + o]), it.help), opt: true });
+      else {
+        if (it.t === 'v') f.push({ ...S(k + 'v', it.id + ' ' + it.lab + ' : situation', O(it.th).map(([x, y]) => [x, y[0]])), opt: true });
+        f.push({ ...N(k, it.id + ' ' + it.lab, it.unit, 0, 10000, it.help), opt: true });
+      }
+    });
+    return f;
+  };
+
+  /* ---------- NF X35-109 (2011) : repérage manutention avec les seules valeurs publiées par l'INRS ---------- */
+  const X35_LV = ['Faible', 'Acceptable', 'À analyser', 'Inacceptable'];
   const lv = (n, label, action) => ({ level: n, label, action });
   const yes = { oui: 'Oui', non: 'Non' };
   const O = o => Object.entries(o);
@@ -280,6 +345,64 @@ textarea{field-sizing:content;max-height:60vh}@media(max-width:430px){.top butto
         return { score: s, max: 7, ...l, details: [['Intensité', t(a)], ['Durée de l\'effort', t(b)], ['Efforts/min', t(c)], ['Poignet', t(d)], ['Vitesse', t(e)], ['Durée par jour', t(f)]] };
       }
     },
+
+    x35109: {
+      nom: 'NF X35-109 (repérage)', dim: 'physique', titre: 'Manutention manuelle : soulever, porter, pousser, tirer', side: false, unite: '(0, +, ++, +++)',
+      src: 'AFNOR NF X35-109 (oct. 2011) : 15 kg, 19 daN et 9 daN, cités par INRS, Références en santé au travail, QR 36. Paliers de masse, distance et tonnage : INRS ED 6161 (éd. 2019), indicateur 1, p. 12-13.',
+      domaine: 'Premier tri d\'une manutention manuelle par une personne, avant NIOSH ou une analyse fine.',
+      limites: 'Valeurs pour des hommes et des femmes de 18 à 65 ans, en conditions de référence (prise et dépose entre 0,75 et 1,10 m, sol plat, ambiance neutre). Les tableaux de la norme (tonnage selon la durée, forces selon la fréquence, facteurs correctifs) ne sont pas repris : une conclusion engageante demande l\'exemplaire de la norme.',
+      fields: [
+        H('Conditions'),
+        S('ref', 'Conditions de référence respectées ?', O(yes), 'Prise et dépose entre 0,75 et 1,10 m, près du corps ; sol plat, sans obstacle ; ambiance thermique neutre ; prise correcte.'),
+        S('dur', 'Durée totale des manutentions dans la journée', O({ lt1: "Moins d'1 h", '1a4': 'De 1 à 4 h', '4a7': 'De 4 à 7 h', gt7: 'Plus de 7 h' })),
+        H('Soulever, porter'),
+        N('m', 'Masse unitaire la plus lourde', 'kg', 0, 200),
+        { ...N('d', 'Distance de port', 'm', 0, 1000), opt: true },
+        { ...N('t', 'Tonnage manutentionné', 't/h', 0, 50, 'Masse totale déplacée en une heure. Laisser vide si inconnu.'), opt: true },
+        H('Pousser, tirer (mesure au dynamomètre)'),
+        { ...N('fi', 'Force initiale', 'daN', 0, 200, 'Pic au démarrage. Laisser vide si non concerné ou non mesuré.'), opt: true },
+        { ...N('fm', 'Force de maintien', 'daN', 0, 200), opt: true }
+      ],
+      calc(i) {
+        const det = [], notes = [], lvl = [], f = x => String(x).replace('.', ',');
+        const add = (nom, v, n, txt) => { lvl.push(n); det.push([nom, f(v) + ' : ' + SYM[n] + ' ' + txt]); };
+        const m = num(i.m); add('Masse unitaire', m + ' kg', palier(m, [5, 15, 25], ['le', 'le', 'le']), m > 25 ? 'délétère' : m > 15 ? 'au-delà de la valeur de référence (15 kg)' : 'sous la valeur de référence');
+        const d = num(i.d); if (d !== null) add('Distance de port', d + ' m', palier(d, [2, 5, 10], ['le', 'le', 'le']), d > 2 ? 'au-delà des 2 m de référence' : 'dans la référence');
+        const t = num(i.t);
+        if (t !== null) { if (i.dur === 'gt7') notes.push('Tonnage non coté : la grille ED 6161 ne va pas au-delà de 7 h de manutention par jour. Voir la norme.'); else add('Tonnage', t + ' t/h', palier(t, ED[3].th[i.dur][1], ['le', 'le', 'le']), 'grille ED 6161, ' + ED[3].th[i.dur][0].toLowerCase()); }
+        const fi = num(i.fi), fm = num(i.fm);
+        if (fi !== null) add('Force initiale', fi + ' daN', fi <= 19 ? 1 : 2, fi <= 19 ? 'sous 19 daN' : 'au-delà de 19 daN');
+        if (fm !== null) add('Force de maintien', fm + ' daN', fm <= 9 ? 1 : 2, fm <= 9 ? 'sous 9 daN' : 'au-delà de 9 daN');
+        if (i.ref === 'non') notes.push('Conditions de référence non réunies : les valeurs ci-dessus sont trop favorables. Analyse détaillée nécessaire (NIOSH, ou tableaux de la norme).');
+        if (m > 25) notes.push("Code du travail, R. 4541-9 : les femmes ne sont pas autorisées à porter plus de 25 kg.");
+        if (m > 55) notes.push('Code du travail, R. 4541-9 : port habituel au-delà de 55 kg réservé aux travailleurs reconnus aptes par le médecin du travail, sans dépasser 105 kg.');
+        if (fi !== null && fi > 19 || fm !== null && fm > 9) notes.push('Forces au-delà des valeurs de référence : le niveau exact dépend de la fréquence et de la distance, que seuls les tableaux de la norme donnent.');
+        if (i.dur === 'gt7' || i.dur === '4a7') notes.push('Manutention sur plus de 4 h par jour : regarder aussi le tonnage et les pauses.');
+        let s = Math.max(...lvl); if (i.ref === 'non') s = Math.max(s, 2);
+        const l = [lv(0, X35_LV[0], 'Pas d\'action demandée'), lv(1, X35_LV[1], 'Surveiller que les conditions restent celles observées'), lv(2, X35_LV[2], 'Analyse détaillée de la manutention, aides techniques à étudier'), lv(3, X35_LV[3], 'Réduire la charge ou mécaniser en priorité')][s];
+        return { score: s, aff: SYM[s], max: 3, ...l, details: det, notes };
+      }
+    },
+    ed6161: {
+      nom: 'ED 6161', dim: 'physique', titre: 'Charge physique de travail, phase 2 (5 indicateurs)', side: false, unite: 'niveau le plus élevé',
+      src: 'INRS ED 6161, Méthode d\'analyse de la charge physique de travail (éd. 2019), phase 2, grilles p. 12 à 20.',
+      domaine: 'Situation de travail repérée en phase 1, analysée en groupe de travail : efforts, dimensionnement, temps, environnement, organisation.',
+      limites: 'Méthode participative : la cotation se fait avec les opérateurs, pas seul devant le poste. Seule la phase 2 est reprise ; le repérage (phase 1) se fait dans l\'analyse de la demande, les pistes (phase 3) dans le plan d\'action. Ne coter que les items qui concernent la situation.',
+      fields: edFields(),
+      calc(i) {
+        const det = [], par = {}; let mx = -1, n = 0;
+        ED.forEach(it => { const l = edNiveau(it, i); if (l === null) return; n++; mx = Math.max(mx, l); (par[it.ind] ??= []).push([it, l]); });
+        Object.entries(ED_IND).forEach(([k, nom]) => {
+          const a = par[k]; if (!a) { det.push([nom, 'Non coté']); return; }
+          const c = [0, 1, 2, 3].map(j => a.filter(x => x[1] === j).length), hi = a.filter(x => x[1] >= 2).map(x => x[0].id + ' ' + SYM[x[1]]);
+          det.push([nom, c.map((x, j) => x ? x + ' × ' + SYM[j] : '').filter(Boolean).join(', ') + (hi.length ? ' (à traiter : ' + hi.join(', ') + ')' : '')]);
+        });
+        const notes = []; if (Object.keys(par).length < 5) notes.push('Indicateurs non cotés : ' + Object.entries(ED_IND).filter(([k]) => !par[k]).map(x => x[1].toLowerCase()).join(', ') + '. Le dire dans le rapport.');
+        notes.push(n + ' item(s) coté(s) sur ' + ED.length + '.');
+        const l = [lv(0, ED_LV[0], 'Contrainte à risque minimal'), lv(1, ED_LV[1], 'Situation acceptable pour le plus grand nombre'), lv(2, ED_LV[2], 'Actions de prévention à engager sur les items ++'), lv(3, ED_LV[3], 'Réduction urgente des contraintes sur les items +++')][mx];
+        return { score: mx, aff: SYM[mx], max: 3, ...l, details: det, notes };
+      }
+    },
     tlx: {
       nom: 'NASA-TLX', dim: 'cognitive', titre: 'Charge de travail ressentie', side: false, unite: '/ 100', sensible: true,
       src: 'Hart S.G., Staveland L.E. (1988), Human Mental Workload, 139-183 ; Hart S.G. (2006) pour la version brute.',
@@ -314,10 +437,13 @@ textarea{field-sizing:content;max-height:60vh}@media(max-width:430px){.top butto
   function evaluate(m, inp) {
     const missing = [], bad = [];
     fieldsOf(m, inp).forEach(f => {
+      const vide = inp[f.k] === undefined || inp[f.k] === null || inp[f.k] === '';
+      if (f.opt && vide) return;
       if (f.t === 'sel' && !f.opts.some(o => String(o[0]) === String(inp[f.k]))) missing.push(f.label);
       if (f.t === 'num') { const v = num(inp[f.k]); if (v === null) missing.push(f.label); else if (v < f.min || v > f.max) bad.push(f.label + ' : attendu entre ' + f.min + ' et ' + f.max + ' ' + f.unit); }
     });
     if (m === 'niosh' && inp.hors === 'oui') return { ok: false, missing: [], bad: [], ...METHODS.niosh.calc(inp) };
+    if (m === 'ed6161') { ED.forEach(it => { if (it.t === 'v' && num(inp[it.id.replace('-', '_')]) !== null && !it.th[inp[it.id.replace('-', '_') + 'v']]) missing.push(it.id + ' : préciser la situation'); }); if (!missing.length && !ED.some(it => edNiveau(it, inp) !== null)) missing.push('au moins un item'); }
     if (missing.length || bad.length) return { ok: false, missing, bad };
     const r = METHODS[m].calc(inp);
     return { ok: !r.blocked, missing, bad, ...r };
@@ -327,7 +453,7 @@ textarea{field-sizing:content;max-height:60vh}@media(max-width:430px){.top butto
     if (!A.ok || !B.ok) return null;
     return { a: A, b: B, delta: Math.round((B.score - A.score) * 100) / 100 };
   }
-  const api = { METHODS, TLX_N, TLX_PAIRS, fieldsOf, evaluate, compare, NIOSH, num, T: { OWAS, RULA_A, RULA_B, RULA_C, REBA_A, REBA_B, REBA_C, FM } };
+  const api = { METHODS, ED, ED_IND, SYM, TLX_N, TLX_PAIRS, fieldsOf, evaluate, compare, NIOSH, num, T: { OWAS, RULA_A, RULA_B, RULA_C, REBA_A, REBA_B, REBA_C, FM } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Ergo = api;
 })(this);
 </script><script>/* Geometrie du corps a partir des 33 reperes MediaPipe. Fonctions pures.
@@ -650,14 +776,14 @@ const CAT = [ // [nom, dimension, objet, etat]
   ['ROSA', 'physique', 'Poste de bureau et écran', 'i'], ['WERA', 'physique', 'Repérage corps entier', 'i'], ['PLIBEL', 'physique', 'Liste de repérage des facteurs de TMS', 'i'], ['Fanger PMV/PPD', 'physique', 'Confort thermique', 'i'],
   ['NMQ (questionnaire nordique)', 'physique', 'Plaintes musculosquelettiques', 's'], ['Suzanne Rodgers', 'physique', 'Fatigue musculaire', 'i'], ['RSI 2017', 'physique', 'Strain Index révisé', 'i'], ['HAL TLV', 'physique', 'Activité manuelle répétée', 'i'],
   ['Liberty Mutual / Snook', 'physique', 'Lever, porter, tirer, pousser', 'i'], ['HSE MAC / V-MAC', 'physique', 'Manutention de charges', 'i'], ['HSE RAPP', 'physique', 'Tirer et pousser', 'i'], ['HSE ART', 'physique', 'Gestes répétitifs des membres supérieurs', 'i'],
-  ['Corlett-Bishop', 'physique', "Carte d'inconfort corporel", 's'], ['OCRA', 'physique', 'Gestes répétitifs', 'i'], ['INRS ED 6161', 'physique', "Analyse de la charge physique de travail", 'i'], ['INRS ED 6291', 'physique', 'À confirmer avec le document', 'i'],
+  ['Corlett-Bishop', 'physique', "Carte d'inconfort corporel", 's'], ['OCRA', 'physique', 'Gestes répétitifs', 'i'], ['INRS ED 6291', 'physique', 'À confirmer avec le document', 'i'],
   ['COPSOQ II / III', 'cognitive', 'Facteurs psychosociaux', 'd'], ['HSE IT', 'cognitive', 'Facteurs de stress au travail', 'd'], ['ECO', 'cognitive', 'Acronyme à confirmer', 'c'], ['ERGOS', 'cognitive', 'Acronyme à confirmer', 'c'], ['ESCAM', 'cognitive', 'Charge mentale', 'd'], ['MAC.Q', 'cognitive', 'Recensé seulement', 'x'],
   ['INRS RPS-DU (ED 6403)', 'organisation', 'Évaluer les RPS pour le document unique', 'i'], ['INRS Faire le point RPS', 'organisation', 'Repérage collectif des RPS', 'i'], ['Karasek JCQ', 'organisation', 'Demande, latitude, soutien', 'd'], ['ERI (Siegrist)', 'organisation', 'Efforts et récompenses', 'd'], ['PSS', 'organisation', 'Stress perçu', 's'], ['CBI', 'organisation', 'Épuisement professionnel', 's'], ['MOS-SSS', 'organisation', 'Soutien social', 'd'], ['WSQ S20/23', 'organisation', 'Satisfaction au travail', 'd'], ['JSS', 'organisation', 'Acronyme à confirmer', 'c'], ['ECTF', 'organisation', 'Acronyme à confirmer', 'c'], ['EFAL', 'organisation', 'Acronyme à confirmer', 'c'], ['MPF', 'organisation', 'Acronyme à confirmer', 'c'], ['SQR-20 (SRQ-20 ?)', 'organisation', 'Recensé seulement', 'x'], ['ESS', 'organisation', 'Recensé seulement', 'x']
 ];
 const CS = { i: 'À instruire : source, table, tests', d: "Droits d'utilisation à vérifier", s: 'Données sensibles : examen de confidentialité requis', c: 'Identification à confirmer', x: 'Exclue du module employeur' };
 const AIDE = [
-  ['levage', 'Soulever ou déposer des charges à deux mains', ['niosh', 'reba'], 'INRS ED 6161 et HSE MAC en complément, hors application.'], ['port', 'Porter sur une distance, tirer ou pousser', ['reba'], 'REBA ne cote que la posture. Pour les efforts : HSE RAPP, Snook ou INRS ED 6161, hors application.'],
-  ['main', 'Gestes répétés de la main et du poignet', ['si', 'rula'], 'OCRA si tâches multiples ou épaule très sollicitée, hors application.'], ['haut', 'Travail assis ou debout fixe, bras sollicités', ['rula'], ''], ['corps', 'Postures variées du corps entier', ['reba', 'owas'], 'OWAS pour échantillonner beaucoup de postures, REBA pour détailler les pires.'],
+  ['levage', 'Soulever ou déposer des charges à deux mains', ['x35109', 'niosh', 'reba'], 'NF X35-109 pour le premier tri. ED 6161 pour l\'analyse en groupe. HSE MAC hors application.'], ['port', 'Porter sur une distance, tirer ou pousser', ['x35109', 'ed6161', 'reba'], 'NF X35-109 donne les repères de masse, distance et force (19 et 9 daN). REBA ne cote que la posture.'],
+  ['main', 'Gestes répétés de la main et du poignet', ['si', 'rula'], 'OCRA si tâches multiples ou épaule très sollicitée, hors application.'], ['haut', 'Travail assis ou debout fixe, bras sollicités', ['rula'], ''], ['corps', 'Postures variées du corps entier', ['reba', 'owas', 'ed6161'], 'OWAS pour échantillonner beaucoup de postures, REBA pour détailler les pires, ED 6161 pour l\'ensemble de la charge physique avec le groupe.'],
   ['ecran', 'Bureau et écran', ['rula'], 'ROSA est plus adaptée : encore verrouillée ici.'], ['mental', 'Charge mentale, attention, pression du temps', ['tlx'], 'Compléter la grille cognitive avec des faits observés.'], ['rps', 'Organisation du travail, risques psychosociaux', [], 'Pas de score individuel. Utiliser la grille organisationnelle, puis une démarche collective (INRS ED 6403).']
 ];
 const VQ = [['src', "Publication d'origine consultée"], ['tab', 'Tables et formules comparées à la source'], ['cas', 'Cas de référence recalculés'], ['dr', "Droits d'utilisation vérifiés"], ['ter', 'Essai terrain réalisé']];
@@ -724,13 +850,14 @@ const charge = () => [cur.dem.objet || 'charges', cur.dem.kg ? `de ${fr(cur.dem.
 const P_ = (k, hi, lo, dit) => v => { if (!mesurable(v.bilan[k])) return { s: '?', x: `${v.nom || 'Vidéo'} : articulation cachée, rien à conclure.` }; const b = v.bilan[k], px = Pose.proche(b.max, [hi, lo]).length ? ' Valeur proche d\'un repère : à vérifier sur l\'image.' : ''; const pl = b.pct.slice(1).reduce((x, y) => x + y, 0);
   return { s: b.max > hi ? '+' : b.max > lo ? '?' : '-', x: `${v.nom || 'Vidéo'} : ${dit} jusqu'à ${b.max}° environ, ${pl} % du temps au-delà de ${Pose.ZONES[k].c[0]}°.${px}` }; };
 const deNiosh = () => evOk('niosh').map(({ e, r }) => ({ s: r.score >= .85 && r.score <= 1.15 ? '?' : r.score > 1 ? '+' : '-', x: `NIOSH${e.nom ? ', ' + e.nom : ''} : indice ${fr(r.score)}, limite recommandée ${fr(r.rwl.toFixed(1))} kg pour ${fr(e.inp.L)} kg.${r.score >= .85 && r.score <= 1.15 ? ' Trop proche de 1 pour trancher : confirmer les distances au mètre.' : ''}` }));
+const deX = k => evOk('x35109').map(({ e, r }) => { const d = (r.details || []).filter(x => k.some(y => x[0].startsWith(y))); return d.length ? { s: d.some(x => x[1].includes('++')) ? '+' : '-', x: `NF X35-109${e.nom ? ', ' + e.nom : ''} : ${d.map(x => x[0].toLowerCase() + ' ' + x[1]).join(' ; ')}.` } : null; }).filter(Boolean);
 const deSi = () => evOk('si').map(({ e, r }) => ({ s: r.score >= 7 ? '+' : r.score <= 3 ? '-' : '?', x: `Strain Index${e.cote ? ' ' + e.cote : ''} : ${fr(r.score)}, ${r.label.toLowerCase()}.` }));
 const deGrille = l => l.filter(k => cur.grid[k]?.v && cur.grid[k].v !== 'creuser').map(k => { const d = k.replace(/\d+/, ''), v = cur.grid[k]; return { s: v.v === 'oui' ? '+' : v.v === 'parfois' ? '?' : '-', x: `${GRILLE[d][+k.slice(d.length)]} : ${{ oui: 'présent', parfois: 'par moments', non: 'absent' }[v.v]}${v.f ? ' (' + v.f + ')' : ''}.` }; });
 // la presence d'un determinant ne prouve pas qu'il cause la contrainte
 const deLien = l => deGrille(l).map(x => x.s === '+' ? { s: '?', x: x.x + ' Lien avec la contrainte à établir.' } : x);
 const HYP = {
   bas: { l: 'Prendre ou poser bas (sol, palette, fond de bac)', z: ['dos', 'genou'], t: () => `Les prises ou déposes basses de ${charge()} obligent à se pencher`, o: ['Filmer de profil la prise et la dépose la plus basse', 'Filmer aussi la couche la plus haute, pour comparer', 'Mesurer la hauteur des mains au départ et à l\'arrivée'], p: 'Tronc penché au-delà de 60°, ou au-delà de 20° à chaque cycle', c: 'Tronc sous 20° sur tout le cycle', a: () => vids().map(P_('tronc', 60, 20, 'tronc penché')) },
-  masse: { l: 'Charges lourdes ou fréquentes', z: ['dos', 'epaule'], t: () => `La masse et la fréquence de manutention de ${charge()} dépassent ce qui est recommandé`, o: ['Peser la charge, ou photographier l\'étiquette', 'Compter les levages pendant 15 minutes', 'Filmer la prise et la dépose de profil'], p: 'Indice de levage NIOSH supérieur à 1', c: 'Indice de levage NIOSH inférieur ou égal à 1, au départ et à l\'arrivée', a: deNiosh },
+  masse: { l: 'Charges lourdes ou fréquentes', z: ['dos', 'epaule'], t: () => `La masse et la fréquence de manutention de ${charge()} dépassent ce qui est recommandé`, o: ['Peser la charge, ou photographier l\'étiquette', 'Compter les levages pendant 15 minutes', 'Filmer la prise et la dépose de profil'], p: 'Indice de levage NIOSH supérieur à 1, ou masse au-delà de 15 kg (NF X35-109)', c: 'Indice de levage NIOSH inférieur ou égal à 1, au départ et à l\'arrivée', a: () => [...deNiosh(), ...deX(['Masse', 'Tonnage'])] },
   loin: { l: 'Charge tenue loin du corps', z: ['dos', 'epaule'], t: () => `La profondeur du plan ou l'encombrement oblige à tenir ${cur.dem.objet ? charge() : 'la charge'} loin du corps`, o: ['Filmer de profil au moment où les bras sont les plus tendus', 'Mesurer la distance entre chevilles et mains', 'Chercher l\'obstacle : rebord, palette, profondeur du plan'], p: 'La distance horizontale est le facteur le plus pénalisant du calcul NIOSH', c: 'Mains à 25 cm des chevilles ou moins', a: () => evOk('niosh').map(({ e }) => { const h = Math.max(+e.inp.Ho || 0, +e.inp.Hd || 0), w = (res(e).notes || []).some(x => x.startsWith('Facteur le plus pénalisant : distance')); return { s: w ? '+' : h <= 25 ? '-' : '?', x: `NIOSH${e.nom ? ', ' + e.nom : ''} : mains jusqu'à ${h} cm des chevilles.` }; }) },
   torsion: { l: 'Se tourner avec une charge', z: ['dos'], t: () => "L'implantation oblige à pivoter le tronc au lieu de déplacer les pieds", o: ['Filmer de face ou de dos, en plus du profil', 'Regarder si les pieds suivent le mouvement', 'Relever la position de la prise et celle de la dépose'], p: 'Tronc tourné, pieds fixes, à chaque cycle ou presque', c: 'Les pieds suivent, le tronc reste dans l\'axe', a: () => evOk('niosh').map(({ e }) => { const a = Math.max(+e.inp.Ao || 0, +e.inp.Ad || 0); return { s: a >= 30 ? '+' : a > 0 ? '?' : '-', x: `NIOSH${e.nom ? ', ' + e.nom : ''} : torsion relevée ${a}°.` }; }) },
   haut: { l: 'Travailler bras levés', z: ['epaule', 'cou'], t: () => 'La hauteur des prises ou du plan oblige à lever les bras', o: ['Filmer de profil la prise la plus haute', 'Mesurer la hauteur du plan ou de l\'étagère', 'Noter combien de temps les bras restent levés'], p: 'Bras au-delà de 60°, à chaque cycle ou longtemps', c: 'Bras sous 45° sur tout le cycle', a: () => vids().map(P_('bras', 60, 45, 'bras levé')) },
@@ -739,7 +866,7 @@ const HYP = {
   tete: { l: 'Tête penchée ou relevée', z: ['cou'], t: () => "L'emplacement de ce qu'il faut voir oblige à pencher ou relever la tête", o: ['Filmer de profil, tête et buste bien visibles', 'Repérer ce que la personne regarde', 'Relever la hauteur de l\'écran, de la pièce ou de l\'étiquette'], p: 'Cou coté au-delà de 20° de flexion, ou en extension', c: 'Tête dans l\'axe sur presque tout le cycle', a: () => [...vids().filter(v => v.pts?.includes('cou') && v.bilan.cou?.conf && mesurable(v.bilan.cou)).map(v => ({ s: '?', x: `${v.nom} : cou estimé jusqu'à ${v.bilan.cou.max}°, ${v.bilan.cou.conf[2]} % du temps hors confort. À confirmer à l'œil.` })), ...evOk('reba').map(({ e }) => ({ s: +e.inp.ne === 2 ? '+' : '-', x: `REBA${e.nom ? ', ' + e.nom : ''} : cou coté ${+e.inp.ne === 2 ? 'au-delà de 20° ou en extension' : 'sous 20°'}.` }))] },
   fige: { l: 'Rester longtemps dans la même position', z: ['cou', 'epaule', 'dos', 'jambe'], t: () => 'La tâche impose de garder la même position sans pouvoir en changer', o: ['Filmer au moins deux minutes sans couper', 'Demander ce qui empêche de bouger', 'Relever les possibilités d\'alterner assis et debout'], p: 'Une posture hors repère tenue plus d\'une minute', c: 'Changements de position fréquents et libres', a: () => vids().map(v => { const m = Math.max(v.bilan.tronc.long, v.bilan.bras.long); return { s: m > 60 ? '+' : v.bilan.duree < 120 ? '?' : '-', x: `${v.nom || 'Vidéo'} : maintien le plus long ${m} s${v.bilan.duree < 120 ? ', mais la vidéo est trop courte pour conclure' : ''}.` }; }) },
   genoux: { l: 'Travailler à genoux ou accroupi', z: ['genou', 'jambe'], t: () => 'La hauteur de travail oblige à s\'agenouiller ou à s\'accroupir', o: ['Filmer de profil, pieds visibles', 'Compter les passages au sol', 'Chercher ce qui pourrait être remonté'], p: 'Genoux fléchis au-delà de 60°, hors position assise', c: 'Genoux sous 30° sur tout le cycle', a: () => vids().map(P_('genou', 60, 30, 'genou fléchi')) },
-  pousser: { l: 'Pousser ou tirer', z: ['dos', 'epaule'], t: () => 'Pousser ou tirer les chariots demande un effort excessif', o: ['Mesurer l\'effort au démarrage avec un dynamomètre', 'Regarder sol, pente, seuils, état des roues', 'Relever distance et nombre de trajets'], p: 'Effort mesuré au-dessus du repère choisi (HSE RAPP, Snook), ou matériel dégradé', c: 'Effort mesuré sous le repère, matériel et sol en bon état', a: () => [] },
+  pousser: { l: 'Pousser ou tirer', z: ['dos', 'epaule'], t: () => 'Pousser ou tirer les chariots demande un effort excessif', o: ['Mesurer l\'effort au démarrage avec un dynamomètre', 'Regarder sol, pente, seuils, état des roues', 'Relever distance et nombre de trajets'], p: 'Effort mesuré au-delà de 19 daN au démarrage ou 9 daN en maintien (NF X35-109), ou matériel dégradé', c: 'Effort mesuré sous ces repères, matériel et sol en bon état', a: () => deX(['Force']) },
   vibre: { l: 'Vibrations : engin ou outil', z: ['dos', 'poignet'], t: () => "Les vibrations de l'engin ou de l'outil sollicitent le dos ou les mains", o: ['Relever engin ou outil, siège, sol, durée d\'utilisation', 'Faire mesurer ou estimer l\'exposition sur 8 heures', 'Demander la notice et l\'historique d\'entretien'], p: 'Exposition estimée au-dessus de la valeur d\'action réglementaire', c: 'Exposition estimée nettement en dessous', a: () => [] },
   aide: { l: 'Aide à la manutention absente ou pas utilisée', z: ['dos', 'epaule', 'genou'], t: () => "L'aide prévue n'est pas disponible, pas adaptée, ou fait perdre du temps", o: ['Demander pourquoi l\'aide n\'est pas utilisée', 'Vérifier nombre, emplacement, pannes', 'Filmer une fois avec et une fois sans'], p: 'Travail réel fait sans l\'aide prévue, pour une raison identifiée', c: 'Aide disponible et utilisée normalement', a: () => [] },
   orga: { l: 'Cadence, effectif, aléas', z: ['dos', 'cou', 'epaule', 'coude', 'poignet', 'genou', 'jambe', 'tete'], t: () => "Le rythme, l'effectif ou les aléas réduisent les marges de manœuvre et aggravent le reste", o: ['Observer un moment calme et un moment chargé', 'Remplir la grille Organisation avec des faits', 'Comparer effectif prévu et effectif réel'], p: 'Contraintes d\'organisation présentes, avec des faits datés', c: 'Contraintes absentes, y compris en période chargée', a: () => deGrille(['organisation0', 'organisation1', 'organisation2', 'organisation5', 'organisation7']) },
@@ -1297,7 +1424,7 @@ const MET = {
   tlx: ['NASA-TLX', 'recueillir la charge de travail ressentie', 'réponses volontaires et anonymes, en nombre suffisant', 'conclure sur une personne', []],
   grille: ['Grilles cognitive et organisationnelle', "décrire l'organisation avec des faits datés", 'un moment calme et un moment chargé', 'donner un score', ['cadences']],
   entretien: ['Échanges avec les opérateurs', 'comprendre pourquoi le travail se fait ainsi', 'temps dédié, opérateurs prévenus, volontaires', 'remplacer une observation', []],
-  effort: ["Mesure d'effort au dynamomètre (hors application)", 'évaluer pousser et tirer', 'appareil, trajet représentatif, repère choisi à l\'avance', 'levage', ['charges', 'machines']],
+  effort: ["Mesure d'effort au dynamomètre, saisie dans NF X35-109", 'évaluer pousser et tirer', 'appareil, trajet représentatif, repères 19 daN au démarrage et 9 daN en maintien', 'levage', ['charges', 'machines']],
   vib: ["Évaluation de l'exposition aux vibrations (hors application)", 'estimer ou mesurer l\'exposition sur la journée', 'engin ou outil identifié, durée d\'utilisation, notice', 'conclure sans durée d\'exposition', ['machines', 'cadences']]
 };
 const HM = { ambiance: ['grille', 'ambiance'], reglage: ['entretien', 'video'], diversite: ['compare', 'video'], qualite: ['grille', 'video', 'chrono'], bas: ['video', 'reba'], masse: ['niosh'], loin: ['niosh', 'video'], torsion: ['niosh', 'reba'], haut: ['video', 'rula'], repete: ['chrono', 'si'], effort: ['si', 'entretien'], tete: ['rula'], fige: ['video', 'rula'], genoux: ['video', 'owas'], pousser: ['effort', 'reba'], vibre: ['vib'], aide: ['entretien', 'video'], orga: ['grille', 'entretien'], mental: ['grille', 'tlx'] };
@@ -1519,7 +1646,7 @@ const V = {
   methodes: () => {
     if (edit) return vEval();
     return `<h2 style="margin-top:0">Choisir une méthode</h2><p class="mut">Cocher ce que comporte l'activité. L'aide oriente, l'intervenant décide.</p>${AIDE.map(a => `<label class="ck"><input type="checkbox" id="ai-${a[0]}" data-ai="${a[0]}" ${cur.aide?.[a[0]] ? 'checked' : ''}><span>${a[1]}</span></label>`).join('')}<div id="aide">${vAide()}</div>
-    <h2>Cotations</h2>${cur.evals.length ? cur.evals.map(e => { const r = res(e); return `<button class="li" data-a="ev" data-id="${e.id}"><b>${M[e.m].nom}${e.cote ? ', côté ' + e.cote : ''}</b><span class="lv ${r.ok && r.level !== null ? 'lv' + r.level : ''}">${r.ok ? fr(r.score) : r.blocked ? 'Bloquée' : 'Incomplète'}</span><span class="mut">${esc([phn(e.phase), e.nom].filter(Boolean).join(', '))}</span><span class="mut">${r.ok ? r.label : ''}</span></button>`; }).join('') : '<p class="mut">Aucune cotation.</p>'}
+    <h2>Cotations</h2>${cur.evals.length ? cur.evals.map(e => { const r = res(e); return `<button class="li" data-a="ev" data-id="${e.id}"><b>${M[e.m].nom}${e.cote ? ', côté ' + e.cote : ''}</b><span class="lv ${r.ok && r.level !== null ? 'lv' + r.level : ''}">${r.ok ? (r.aff ?? fr(r.score)) : r.blocked ? 'Bloquée' : 'Incomplète'}</span><span class="mut">${esc([phn(e.phase), e.nom].filter(Boolean).join(', '))}</span><span class="mut">${r.ok ? r.label : ''}</span></button>`; }).join('') : '<p class="mut">Aucune cotation.</p>'}
     <h2>Ajouter une cotation</h2><div class="row">${Object.entries(M).map(([k, m]) => bt('addE', m.nom, '', `data-id="${k}"`)).join('')}</div>`;
   },
   actions: () => { const seules = cur.actions.length && cur.actions.every(a => a.niv === 'competences');
@@ -1539,14 +1666,14 @@ function vEval() {
   const e = by(cur.evals, edit), m = M[e.m], p = `evals.${e.id}`, f = E.fieldsOf(e.m, e.inp);
   return `${bt('back', 'Retour aux cotations')}<h2>${m.nom} : ${m.titre.toLowerCase()}</h2><p>${m.domaine}</p><p class="mut">${m.limites}</p>${valide(e.m) ? '' : '<p class="mut"><b>Méthode en cours de validation.</b> Le calcul sert de document de travail et n\'entre pas dans le rapport client. Voir Bibliothèque.</p>'}
   <div class="g2">${sel(p + '.phase', 'Phase cotée', optPh(), { vide: "Toute l'activité" })}${inp(p + '.nom', m.sensible ? 'Code anonyme' : 'Situation cotée', { ph: m.sensible ? 'ex. P1, jamais un nom' : 'ex. dépose sur palette basse' })}${m.side ? sel(p + '.cote', 'Côté coté', [['droit', 'Droit'], ['gauche', 'Gauche']]) : ''}${inp(p + '.preuve', 'Preuve', { ph: 'photo, mesure, chrono' })}</div>
-  ${f.map(x => { const q = `${p}.inp.${x.k}`; return x.t === 'h' ? `<h3>${x.label}</h3>` : x.t === 'sel' ? sel(q, x.label, x.opts, { h: x.help, r: x.k === 'pond' }) : x.t === 'num' ? inp(q, x.label + ' (' + x.unit + ')', { t: 'number', h: x.help }) : chk(q, x.label); }).join('')}
+  ${f.map(x => { const q = `${p}.inp.${x.k}`; return x.t === 'h' ? `<h3>${x.label}</h3>` : x.t === 'sel' ? sel(q, x.label, x.opts, { h: x.help, r: x.k === 'pond', vide: x.opt ? 'Non coté' : undefined }) : x.t === 'num' ? inp(q, x.label + ' (' + x.unit + (x.opt ? ', facultatif' : '') + ')', { t: 'number', h: x.help }) : chk(q, x.label); }).join('')}
   <div id="evR" aria-live="polite">${vRes(e)}</div><div class="row">${bt('dupE', e.cote ? "Dupliquer pour l'autre côté" : 'Dupliquer')}${bt('delE', 'Supprimer', 'del')}</div><p class="mut">Source : ${esc(m.src)}</p>`;
 }
 function vRes(e) {
   const r = res(e), m = M[e.m], d = r.details ? `<details><summary>Détail du calcul</summary>${table(['Élément', 'Valeur'], r.details)}</details>` : '', n = (r.notes || []).map(x => `<p>${esc(x)}</p>`).join('');
   if (r.blocked) return `<div class="pan"><p class="warn">${esc(r.blocked)}</p>${n}${d}</div>`;
   if (!r.ok) return `<div class="pan"><b>Pas de score : donnée manquante</b><p class="mut">${esc([...r.bad, ...r.missing].join(' ; '))}</p></div>`;
-  return `<div class="pan"><div class="${r.level === null ? '' : 'lv' + r.level}"><span class="res">${fr(r.score)} <small>${m.unite}</small></span><span class="lv">${r.label}</span><div class="bar"><i style="width:${Math.min(100, r.score / r.max * 100)}%"></i></div></div><p>${r.action}.</p>${r.rwl ? `<p>Limite recommandée : <b>${fr(r.rwl.toFixed(1))} kg</b>, pour ${fr(E.num(e.inp.L))} kg soulevés.</p>` : ''}${n}${d}</div>`;
+  return `<div class="pan"><div class="${r.level === null ? '' : 'lv' + r.level}"><span class="res">${r.aff ?? fr(r.score)} <small>${m.unite}</small></span><span class="lv">${r.label}</span><div class="bar"><i style="width:${Math.min(100, r.score / r.max * 100)}%"></i></div></div><p>${r.action}.</p>${r.rwl ? `<p>Limite recommandée : <b>${fr(r.rwl.toFixed(1))} kg</b>, pour ${fr(E.num(e.inp.L))} kg soulevés.</p>` : ''}${n}${d}</div>`;
 }
 function vCmp() {
   const all = famille(cur).flatMap(s => s.evals.map(e => ({ s, e, r: res(e) }))).filter(x => x.r.ok), lab = x => `${M[x.e.m].nom}${x.e.cote ? ' ' + x.e.cote : ''}, ${by(x.s.phases, x.e.phase)?.nom || "toute l'activité"}${x.e.nom ? ', ' + x.e.nom : ''} (${fd(x.s.date)})`;
@@ -1555,7 +1682,7 @@ function vCmp() {
   return `<h2 style="margin-top:0">Comparer avant et après</h2><p class="mut">Même méthode, même côté, conditions proches. « Créer la réévaluation », dans l'onglet Demande, reprend le poste et ses phases.</p>${all.length < 2 ? '<p>Il faut au moins deux cotations complètes de la même méthode.</p>' : ''}
   <label>Avant<select id="cA"><option value="">Choisir</option>${op(all, cmp.a)}</select></label><label>Après<select id="cB" ${a ? '' : 'disabled'}><option value="">${a && !list.length ? 'Aucune cotation comparable' : 'Choisir'}</option>${op(list, cmp.b)}</select></label>
   ${a && b ? `<div class="pan"><b>Conditions avant</b><p>${esc(a.s.conditions || 'Non renseignées')}</p><b>Conditions après</b><p>${esc(b.s.conditions || 'Non renseignées')}</p><label class="ck"><input type="checkbox" id="cOk" ${cmp.ok ? 'checked' : ''}><span>Les conditions sont comparables (produit, cadence, effectif, phase)</span></label></div>
-  ${cmp.ok ? [['Avant', a], ['Après', b]].map(([l, x]) => `<div class="${x.r.level === null ? '' : 'lv' + x.r.level}"><b>${l} : ${fr(x.r.score)}</b> ${x.r.label}<div class="bar"><i style="width:${Math.min(100, x.r.score / Math.max(a.r.score, b.r.score, x.r.max) * 100)}%"></i></div></div>`).join('') + `<p>Écart : <b>${fr((b.r.score - a.r.score > 0 ? '+' : '') + Math.round((b.r.score - a.r.score) * 100) / 100)}</b>. Un score plus bas ne suffit pas : vérifier avec les opérateurs que la contrainte n'est pas partie ailleurs.</p>` : '<p class="warn">Pas de conclusion tant que les conditions ne sont pas confirmées comparables.</p>'}` : ''}`;
+  ${cmp.ok ? [['Avant', a], ['Après', b]].map(([l, x]) => `<div class="${x.r.level === null ? '' : 'lv' + x.r.level}"><b>${l} : ${x.r.aff ?? fr(x.r.score)}</b> ${x.r.label}<div class="bar"><i style="width:${Math.min(100, x.r.score / Math.max(a.r.score, b.r.score, x.r.max) * 100)}%"></i></div></div>`).join('') + `<p>Écart : <b>${fr((b.r.score - a.r.score > 0 ? '+' : '') + Math.round((b.r.score - a.r.score) * 100) / 100)}</b>. Un score plus bas ne suffit pas : vérifier avec les opérateurs que la contrainte n'est pas partie ailleurs.</p>` : '<p class="warn">Pas de conclusion tant que les conditions ne sont pas confirmées comparables.</p>'}` : ''}`;
 }
 function vBib() {
   return `<h1>Bibliothèque de méthodes</h1><details class="it"><summary><b>Rappel : ce qu'est une étude ergonomique</b></summary>${vRappel()}</details><p>${Object.keys(M).length} méthodes calculent, dont ${Object.keys(M).filter(valide).length} validée(s). Les autres sont recensées mais verrouillées : aucune ne donne de résultat.</p><h2>Méthodes qui calculent</h2><p class="mut">Une méthode entre dans le rapport client quand les cinq contrôles sont cochés, datés et signés.</p>
@@ -1630,7 +1757,7 @@ function rapport() {
   if (g.length) { b.push({ t: 'h2', x: 'Autres déterminants du travail' }); t(['Contrainte repérée', 'Constat', 'Fait'], g.map(([x, v]) => [x, { oui: 'Présente', parfois: 'Par moments', creuser: 'À creuser' }[v.v], v.f || 'À documenter']), [44, 18, 38]); }
   const ev = retenues(), tl = cur.evals.filter(e => e.m === 'tlx' && res(e).ok), s = seuil();
   b.push({ t: 'h2', x: 'Cotations' });
-  if (ev.length) { t(['Méthode', 'Situation', 'Résultat', 'Lecture de la méthode'].concat(cl ? [] : 'Statut'), ev.map(e => { const r = res(e); return [M[e.m].nom + (e.cote ? ' (' + e.cote + ')' : ''), [phn(e.phase), e.nom].filter(Boolean).join(', '), fr(r.score) + ' ' + M[e.m].unite, r.label + '. ' + r.action].concat(cl ? [] : valide(e.m) ? 'Validée' : 'Non validée'); }), cl ? [20, 28, 18, 34] : [17, 25, 16, 28, 14]);
+  if (ev.length) { t(['Méthode', 'Situation', 'Résultat', 'Lecture de la méthode'].concat(cl ? [] : 'Statut'), ev.map(e => { const r = res(e); return [M[e.m].nom + (e.cote ? ' (' + e.cote + ')' : ''), [phn(e.phase), e.nom].filter(Boolean).join(', '), (r.aff ?? fr(r.score)) + ' ' + M[e.m].unite, r.label + '. ' + r.action].concat(cl ? [] : valide(e.m) ? 'Validée' : 'Non validée'); }), cl ? [20, 28, 18, 34] : [17, 25, 16, 28, 14]);
     b.push({ t: 'note', x: "Chaque méthode a son échelle : les résultats ne s'additionnent pas et ne se comparent pas entre eux. Ce sont des repères d'analyse, pas des seuils réglementaires." });
     ev.forEach(e => (res(e).notes || []).forEach(x => b.push({ t: 'p', x: M[e.m].nom + (e.nom ? ', ' + e.nom : '') + ' : ' + x }))); } else b.push({ t: 'p', x: cl ? 'Aucune cotation issue d\'une méthode validée.' : 'Aucune cotation complète.' });
   if (tl.length && s && (!cl || valide('tlx'))) { const gr = {}; tl.forEach(e => (gr[(e.phase || '') + '|' + e.inp.pond] ??= []).push(res(e).score)); const ok = Object.entries(gr).filter(x => x[1].length >= s); if (ok.length) { b.push({ t: 'h3', x: 'NASA-TLX, résultat collectif' }); t(['Phase', 'Version', 'Réponses', 'Moyenne sur 100'], ok.map(([k, v]) => { const [p, w] = k.split('|'); return [phn(p), w === 'w' ? 'Pondérée' : 'Brute', v.length, fr((v.reduce((a, c) => a + c, 0) / v.length).toFixed(0))]; }), [40, 20, 18, 22]); } }
